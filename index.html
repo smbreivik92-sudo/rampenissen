@@ -359,7 +359,7 @@ const GAVEFARGER=['#d7263d','#2f9e5a','#3a6fd8','#a347c4','#e8731c','#14a3a3'];
 
 /* lyd */
 let ac;
-function tone(f,t0,d,type='sine',v=.16,f2){if(!sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running'&&ac.resume)ac.resume().catch(()=>{});const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
+function tone(f,t0,d,type='sine',v=.16,f2){if(!sound)return;try{if(hasTTS&&speechSynthesis.speaking)v*=.35;ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running'&&ac.resume)ac.resume().catch(()=>{});const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
 const sfx={
  jingle(){[784,988,1175,1568,1175,1568].forEach((f,i)=>tone(f,i*.1,.4,'triangle'))},
  boing(){tone(320,0,.35,'sine',.18,110)},
@@ -372,11 +372,17 @@ const sfx={
 let voice=null;
 const hasTTS='speechSynthesis' in window;
 let voicesKnown=false;
-function pickVoice(){const vs=speechSynthesis.getVoices();if(vs.length)voicesKnown=true;voice=vs.find(v=>/^(nb|no|nn)/i.test(v.lang))||null;showTip()}
-function showTip(){const t=document.getElementById('tip');if(t)t.hidden=!(!hasTTS||(voicesKnown&&!voice))}
+/* Velger den beste norske stemmen: forbedret/premium (nedlastet) før den enkle, lokal før nett */
+function stemmePoeng(v){const n=(v.name+' '+v.voiceURI).toLowerCase();return(/premium/.test(n)?40:0)+(/enhanced|forbedret|neural|natural/.test(n)?30:0)+(/compact|kompakt|espeak/.test(n)?-20:0)+(v.localService?5:0)+(/^nb/i.test(v.lang)?3:0)}
+function pickVoice(){const vs=speechSynthesis.getVoices();if(vs.length)voicesKnown=true;const no=vs.filter(v=>/^(nb|no|nn)/i.test(v.lang)).sort((a,b)=>stemmePoeng(b)-stemmePoeng(a));voice=no[0]||null;showTip()}
+function showTip(){const t=document.getElementById('tip');if(!t)return;
+ if(!hasTTS||(voicesKnown&&!voice)){t.textContent='Tips til voksne: Installer en norsk talestemme på enheten, så leser Rampenissen høyt på norsk.';t.hidden=false}
+ else if(voice&&stemmePoeng(voice)<30&&/iPad|iPhone|Macintosh/.test(navigator.userAgent)){t.textContent='Tips til voksne: For finere stemme, last ned «Nora (forbedret)» under Innstillinger → Tilgjengelighet → Opplest innhold → Stemmer → Norsk.';t.hidden=false}
+ else t.hidden=true}
 if(hasTTS){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&ac.state!=='running')ac.resume().catch(()=>{})});
-function say(t){if(!sound||!hasTTS)return;try{const s=speechSynthesis,u=new SpeechSynthesisUtterance(t);if(s.speaking||s.pending)s.cancel();s.resume();u.lang='nb-NO';if(voice)u.voice=voice;u.rate=.95;u.pitch=1.35;s.speak(u)}catch(e){}}
+/* Naturlig tonehøyde: lysere stemme (pitch over 1) gir knitring og hakking på eldre iPader */
+function say(t){if(!sound||!hasTTS)return;try{const s=speechSynthesis,u=new SpeechSynthesisUtterance(t);if(s.speaking||s.pending)s.cancel();if(s.paused)s.resume();u.lang=voice?voice.lang:'nb-NO';if(voice)u.voice=voice;u.rate=.92;u.pitch=1;u.volume=1;s.speak(u)}catch(e){}}
 function drawSnd(){sndBtn.innerHTML=`<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/>${sound?'<path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>':'<path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'}</svg>`;sndBtn.setAttribute('aria-pressed',sound)}
 sndBtn.onclick=()=>{sound=!sound;if(!sound&&hasTTS)speechSynthesis.cancel();drawSnd();sfx.pop()};
 

@@ -1,6 +1,6 @@
 // Lagrer spillet på iPaden slik at det virker uten nett.
 // Bytt versjonsnummer når index.html endres, så hentes ny versjon.
-const CACHE = 'rampenissen-v6';
+const CACHE = 'rampenissen-v7';
 
 // Eldre Safari (iOS 14) viser hvit side hvis et svar fra hurtiglageret har vært videresendt.
 const rens = r => r && r.redirected ? r.blob().then(b => new Response(b, { status: r.status, statusText: r.statusText, headers: r.headers })) : r;
