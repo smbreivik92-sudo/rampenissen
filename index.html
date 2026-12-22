@@ -416,7 +416,7 @@ function home(){
    <p class="tip" id="tip" hidden>Tips til voksne: Installer en norsk talestemme på enheten, så leser Rampenissen høyt på norsk.</p>
   </div></section>`;
  showTip();document.querySelector('header h1').style.visibility='hidden';
- app.querySelectorAll('.age').forEach(b=>b.onclick=()=>{age=+b.dataset.age;store('age',age);app.querySelectorAll('.age').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.age===age));sfx.pop();say(age+' år! Så flott! Trykk på et av spillene.')});
+ app.querySelectorAll('.age').forEach(b=>b.onclick=()=>{age=+b.dataset.age;store('age',age);app.querySelectorAll('.age').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.age===age));sfx.pop()});
  app.querySelector('[data-go=finn]').onclick=startFinn;
  app.querySelector('[data-go=fang]').onclick=startFang;
  app.querySelector('[data-go=strek]').onclick=()=>startStrek(false);
