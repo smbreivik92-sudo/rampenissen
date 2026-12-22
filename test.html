@@ -62,9 +62,9 @@ ul{padding:0;margin:0}
   x.open('GET', 'index.html?t=' + Date.now());
   x.onload = function () {
     rad('Spillfila lastet: ' + x.status + ', ' + x.responseText.length + ' tegn', x.status === 200 ? 'ok' : 'nei');
-    var biter = x.responseText.split('<script>'), feil = 0;
+    var biter = x.responseText.split('<' + 'script>'), feil = 0;
     for (var i = 1; i < biter.length; i++) {
-      var kode = biter[i].split('</script>')[0];
+      var kode = biter[i].split('<\/script>')[0];
       try { new Function(kode); }
       catch (e) {
         feil++;
