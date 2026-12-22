@@ -24,7 +24,7 @@
 [hidden]{display:none!important}
 html,body{min-height:100%}
 body{margin:0;font:500 18px/1.4 Fredoka,"Trebuchet MS",system-ui,sans-serif;color:var(--ink);background:radial-gradient(120% 80% at 50% 0%,var(--n1),var(--n2)) fixed;overflow-x:clip;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-#snow,#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+#snow,#fx{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;overflow:hidden;z-index:0}
 #fx{z-index:20}
 #snow i,#fx i{position:absolute;top:-14px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:var(--c,#fff);opacity:.85;animation:fall var(--d) linear var(--dl) infinite}
 #fx i{border-radius:2px;animation-iteration-count:1;animation-fill-mode:forwards}
@@ -54,7 +54,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .modes .mode svg{max-width:110px}
 .mode{background:var(--card);color:var(--cink);border:0;border-radius:26px;padding:10px 6px 14px;font-size:clamp(17px,2.2vw,23px);line-height:1.15;font-weight:700;cursor:pointer;box-shadow:0 8px 0 #c29a63;display:grid;justify-items:center;gap:2px;transition:transform .1s,box-shadow .1s}
 .mode:active{transform:translateY(5px);box-shadow:0 3px 0 #c29a63}
-.mode svg{width:100%;max-width:160px;aspect-ratio:1}
+.mode svg{width:100%;max-width:160px;height:110px}
 .mode small{font-size:15px;font-weight:500;opacity:.75}
 /* spill */
 .top{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:2px 0 10px}
@@ -63,11 +63,11 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .prog svg{width:30px;height:30px;color:rgba(255,255,255,.22);transition:transform .3s}
 .prog .on{color:var(--gold);transform:scale(1.15)}
 .room{--cols:4;--rows:1;--sz:clamp(92px,min(calc((100vw - 120px - (var(--cols) - 1)*16px)/var(--cols)),calc((100vh - 330px - (var(--rows) - 1)*16px)/var(--rows))),230px);position:relative;border-radius:30px;overflow:hidden;border:8px solid #5b3517;background:linear-gradient(var(--wall) 0 calc(100% - var(--sz)*.55 - 24px),var(--floor) 0);box-shadow:0 20px 40px rgba(0,0,0,.45);margin-top:6px}
-.room::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 40px,rgba(255,255,255,.06) 40px 46px)}
+.room::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:repeating-linear-gradient(90deg,transparent 0 40px,rgba(255,255,255,.06) 40px 46px)}
 .grid{position:relative;z-index:1;display:grid;grid-template-columns:repeat(var(--cols),var(--sz));justify-content:center;gap:16px;padding:clamp(90px,12vw,130px) clamp(10px,3vw,30px) 24px}
-.spot{position:relative;isolation:isolate;width:var(--sz);aspect-ratio:1;border:0;background:none;padding:0;cursor:pointer;border-radius:22px;color:inherit}
+.spot{position:relative;isolation:isolate;width:var(--sz);height:var(--sz);border:0;background:none;padding:0;cursor:pointer;border-radius:22px;color:inherit}
 .spot.up,.spot.found{z-index:5}
-.spot .obj{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;transition:transform .3s,opacity .3s}
+.spot .obj{position:absolute;top:0;left:0;width:100%;height:100%;z-index:2;pointer-events:none;transition:transform .3s,opacity .3s}
 .spot .pk{position:absolute;left:16%;width:68%;bottom:22%;z-index:1;pointer-events:none;transform:translateY(45%);opacity:0;transition:transform .5s cubic-bezier(.3,1.6,.5,1),opacity .15s}
 .spot.up .pk{transform:translateY(-52%);opacity:1}
 .spot.found .pk{transform:translateY(-64%);opacity:1}
@@ -163,6 +163,10 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 </style>
 </head>
 <body>
+<script>
+/* Viser feil på skjermen, slik at de kan leses av på en gammel iPad */
+window.onerror=function(m,src,l,c){try{var d=document.getElementById('feil');if(!d){d=document.createElement('div');d.id='feil';d.style.cssText='position:fixed;left:10px;right:10px;bottom:10px;z-index:99;background:#fff;color:#900;font:16px/1.4 sans-serif;padding:12px;border-radius:12px;border:3px solid #d7263d;white-space:pre-wrap';document.body.appendChild(d)}d.textContent+='Feil: '+m+' (linje '+l+':'+c+')\n'+(/(OS [\d_]+)/.exec(navigator.userAgent)||[''])[0]+'\n'}catch(e){}};
+</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
  <defs>
   <symbol id="nisse" viewBox="0 0 100 120">
@@ -609,7 +613,7 @@ function startStrek(free){
 function askNext(me){
  if(G!==me)return;const s=SK[me.queue[0]];
  setMsg(s.ask);say(s.ask);
- clearTimeout(me.h);me.h=setTimeout(()=>{if(G===me)document.querySelector(`.tg[data-k="${s.k}"]`)?.classList.add('hintme')},age===6?8000:5000);
+ clearTimeout(me.h);me.h=setTimeout(()=>{const el=G===me&&document.querySelector(`.tg[data-k="${s.k}"]`);if(el)el.classList.add('hintme')},age===6?8000:5000);
 }
 const replay=(el,c)=>{el.classList.remove(c);void el.getBoundingClientRect();el.classList.add(c)};
 function prank(me,k,g){

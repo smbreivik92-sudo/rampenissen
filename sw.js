@@ -1,6 +1,9 @@
 // Lagrer spillet på iPaden slik at det virker uten nett.
 // Bytt versjonsnummer når index.html endres, så hentes ny versjon.
-const CACHE = 'rampenissen-v3';
+const CACHE = 'rampenissen-v4';
+
+// Eldre Safari (iOS 14) viser hvit side hvis et svar fra hurtiglageret har vært videresendt.
+const rens = r => r && r.redirected ? r.blob().then(b => new Response(b, { status: r.status, statusText: r.statusText, headers: r.headers })) : r;
 const FILER = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -17,8 +20,8 @@ self.addEventListener('fetch', e => {
   // Egne filer: nett først (så oppdateringer kommer), lagret kopi uten nett.
   if (url.origin === location.origin) {
     e.respondWith(
-      fetch(e.request).then(r => { const k = r.clone(); caches.open(CACHE).then(c => c.put(e.request, k)); return r; })
-        .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./index.html')))
+      fetch(e.request).then(rens).then(r => { if (r.ok) { const k = r.clone(); caches.open(CACHE).then(c => c.put(e.request, k)); } return r; })
+        .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./index.html')).then(rens))
     );
     return;
   }
