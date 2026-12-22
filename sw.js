@@ -1,6 +1,6 @@
-﻿// Lagrer spillet på iPaden slik at det virker uten nett.
+// Lagrer spillet på iPaden slik at det virker uten nett.
 // Bytt versjonsnummer når index.html endres, så hentes ny versjon.
-const CACHE = 'rampenissen-v2';
+const CACHE = 'rampenissen-v3';
 const FILER = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

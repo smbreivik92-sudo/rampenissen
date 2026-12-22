@@ -103,6 +103,17 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 @keyframes puff{0%{opacity:1;transform:scale(.2)}100%{opacity:0;transform:scale(1.7)}}
 @keyframes popin{0%{transform:scale(.4)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
 /* rampestua */
+.scene.fri{touch-action:none;max-height:calc(100vh - 260px);max-height:calc(100dvh - 260px)}
+.strek{fill:none;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+.stp{transform-box:fill-box;transform-origin:center;animation:popin .4s}
+.mv.lift{filter:drop-shadow(0 12px 8px rgba(0,0,0,.45))}
+.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.tool{width:58px;height:58px;border-radius:18px;border:3px solid transparent;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.tool svg{width:34px;height:34px}
+.tool[aria-pressed=true]{background:var(--card);color:var(--cink);border-color:var(--gold)}
+.farger{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 8px}
+.farge{width:46px;height:46px;border-radius:50%;border:3px solid rgba(255,255,255,.4);cursor:pointer;padding:0;transition:transform .15s}
+.farge[aria-pressed=true]{border-color:#fff;transform:scale(1.18);box-shadow:0 0 0 3px var(--gold)}
 .frirad{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 6px}
 .cnt{display:inline-flex;align-items:center;gap:6px;font-size:22px;color:var(--gold)}.cnt svg{width:28px;height:28px}.cnt b{font-size:28px}
 .cnt.new{animation:popin .4s}
@@ -307,6 +318,8 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
    <path d="M50 51 V66 M50 55 l-5 -3 M50 55 l5 -3 M50 60 l-5 -3 M50 60 l5 -3" stroke="#ffcc4d" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="a-mel" viewBox="0 0 100 100"><use href="#b-mel" xlink:href="#b-mel"/>
    <g fill="#fff"><circle cx="14" cy="90" r="9"/><circle cx="28" cy="94" r="10"/><circle cx="74" cy="94" r="10"/><circle cx="88" cy="89" r="8"/><circle cx="50" cy="8" r="7" opacity=".85"/><circle cx="40" cy="4" r="4" opacity=".7"/><circle cx="61" cy="5" r="5" opacity=".7"/></g></symbol>
+  <symbol id="hjerte" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="#ff5c8a"/><path d="M8 7.5a2.5 2.5 0 0 0-2 2" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".7"/></symbol>
+  <symbol id="sno" viewBox="0 0 24 24"><g stroke="#e8f4ff" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5M3 11l3.6 1L4 14.5M21 11l-3.6 1L20 14.5"/></g></symbol>
   <symbol id="star" viewBox="0 0 24 24"><path d="M12 1.8l3 6.3 6.9.9-5 4.8 1.2 6.9L12 17.4l-6.1 3.3 1.2-6.9-5-4.8 6.9-.9z" fill="currentColor"/></symbol>
  </defs>
 </svg>
@@ -531,14 +544,16 @@ function startStrek(free){
  free=free===true;
  stop();G={mode:free?'fri':'strek',free,done:new Set(),queue:!free&&age===6?shuffle(STREK.map(s=>s.k)):null,n:0,fx:{}};const me=G;
  homeBtn.hidden=false;document.querySelector('header h1').style.visibility='';sfx.pop();
- const item=s=>`<g class="tg" data-k="${s.k}" role="button" tabindex="0" aria-label="${s.ask.replace('Kan du ','').replace('?','')}"><g class="fxw">
+ const item=s=>`<g class="mv"><g class="tg" data-k="${s.k}" role="button" tabindex="0" aria-label="${s.ask.replace('Kan du ','').replace('?','')}"><g class="fxw">
    <use class="bf" ${use('b-'+s.k).slice(5,-2)} x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}"/>
    <use class="af" ${use('a-'+s.k).slice(5,-2)} x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}"/>
    ${s.k==='mel'?`<g class="af" fill="#fff" opacity=".9">${[0,1,2,3,4,5].map(i=>`<ellipse cx="${318+i*26}" cy="${i%2?440:454}" rx="8" ry="4.5" transform="rotate(-12 ${318+i*26} ${i%2?440:454})"/>`).join('')}</g>`:''}
    ${s.k==='katt'?`<path d="M548 424 L556 466 H634 L642 424Z" fill="#b07a3d"/><path d="M552 436 H640 M554 448 H638" stroke="#8a5a2a" stroke-width="3"/><ellipse cx="595" cy="424" rx="48" ry="7" fill="#c98f4f"/>`:''}
-   </g><rect class="hit" x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="16" fill="transparent"/></g>`;
+   </g><rect class="hit" x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="16" fill="transparent"/></g></g>`;
  app.innerHTML=`<div class="top"><p class="msg" id="msg" aria-live="polite"></p></div>
- ${free?`<div class="frirad"><span class="cnt" id="cnt"><svg viewBox="0 0 24 24">${use('star')}</svg><b>0</b> rampestreker</span><button class="btn alt small" id="rydd">Rydd opp</button></div>`
+ ${free?`<div class="frirad"><div class="tools" role="group" aria-label="Verktøy">${VERKTOY.map(([t,navn,ikon])=>`<button class="tool" data-t="${t}" aria-label="${navn}" aria-pressed="${t==='hand'}">${ikon}</button>`).join('')}</div>
+  <span class="cnt" id="cnt"><svg viewBox="0 0 24 24">${use('star')}</svg><b>0</b></span><button class="btn alt small" id="rydd">Rydd opp</button></div>
+  <div class="farger" id="farger" hidden>${FARGER.map((c,i)=>`<button class="farge" data-c="${c}" style="background:${c}" aria-label="Farge ${i+1}" aria-pressed="${i===0}"></button>`).join('')}</div>`
  :`<div class="stk" id="stk">${STREK.map(s=>`<svg class="off" data-k="${s.k}" viewBox="0 0 100 100" aria-hidden="true">${use('a-'+s.k,'width="100" height="100"')}</svg>`).join('')}</div>`}
  <div class="room scn"><svg class="scene${free?' fri':''}" id="scene" viewBox="0 0 640 480" role="img" aria-label="Stua">
   <defs><pattern id="stp" width="46" height="10" patternUnits="userSpaceOnUse"><rect x="40" width="6" height="10" fill="#fff" opacity=".06"/></pattern>
@@ -551,17 +566,41 @@ function startStrek(free){
   <rect x="260" y="312" width="12" height="70" fill="#5b3517"/><rect x="398" y="312" width="12" height="70" fill="#4a2a14"/><rect x="245" y="300" width="180" height="14" rx="4" fill="#6b3e1f"/>
   ${STREK.map(item).join('')}
   <g id="puff">${Array.from({length:8},(_,i)=>`<circle cx="${Math.cos(i*.785)*42}" cy="${Math.sin(i*.785)*42}" r="${7+i%3*3}" fill="${i%2?'#fff':'#ffcc4d'}"/>`).join('')}</g>
-  ${free?`<rect id="lys" x="-10" y="0" width="660" height="44" fill="transparent" role="button" aria-label="Disko-lys" style="cursor:pointer"/>
+  ${free?`<g id="tegn"></g><g id="stemp"></g>
+  <rect id="lys" x="-10" y="0" width="660" height="44" fill="transparent" role="button" aria-label="Disko-lys" style="cursor:pointer"/>
   <g id="walker"><g class="wk"><g class="sa" role="button" aria-label="Rampenissen" style="cursor:pointer"><use ${use('nisse').slice(5,-2)} width="58" height="70"/><rect width="58" height="70" fill="transparent"/></g></g></g>
   <rect id="disko" x="-700" y="-300" width="2040" height="1100" pointer-events="none"/>`:''}
   <g id="sneak"><use class="sn" ${use('nisse').slice(5,-2)} width="70" height="84"/></g>
+  ${free?`<rect id="fang" x="-700" y="-300" width="2040" height="1100" fill="transparent" style="display:none"/>`:''}
  </svg></div>`;
  app.querySelectorAll('.tg').forEach(g=>{g.onclick=()=>prank(me,g.dataset.k,g);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();prank(me,g.dataset.k,g)}}});
  if(free){
+  me.tool='hand';me.col=FARGER[0];
+  const svg=document.getElementById('scene'),fang=document.getElementById('fang'),tegn=document.getElementById('tegn');
+  const P=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
+  app.querySelectorAll('.tg').forEach(g=>{
+   g.onclick=null;const mv=g.parentNode;
+   g.onpointerdown=e=>{if(G!==me||me.tool!=='hand')return;e.preventDefault();try{g.setPointerCapture(e.pointerId)}catch(x){}const p=P(e);g._d={x:p.x,y:p.y,dx:+mv.dataset.dx||0,dy:+mv.dataset.dy||0,drag:false}};
+   g.onpointermove=e=>{const d=g._d;if(!d)return;const p=P(e),mx=p.x-d.x,my=p.y-d.y;
+    if(!d.drag&&Math.hypot(mx,my)>10){d.drag=true;mv.classList.add('lift');sfx.peek()}
+    if(d.drag){mv.dataset.dx=d.dx+mx;mv.dataset.dy=d.dy+my;mv.setAttribute('transform',`translate(${d.dx+mx} ${d.dy+my})`)}};
+   g.onpointerup=()=>{const d=g._d;g._d=null;if(!d||G!==me)return;
+    if(d.drag){mv.classList.remove('lift');tone(500,0,.15,'sine',.12,250);me.n++;tell(me);setMsg(pick(['Flyttet!','Hihi, nå står den der!','Hvem flyttet den?']))}
+    else prank(me,g.dataset.k,g)};
+   g.onpointercancel=()=>{g._d=null;mv.classList.remove('lift')};
+  });
+  let cur=null;
+  fang.onpointerdown=e=>{if(G!==me)return;e.preventDefault();try{fang.setPointerCapture(e.pointerId)}catch(x){}const p=P(e);
+   if(me.tool==='tusj'){cur=document.createElementNS('http://www.w3.org/2000/svg','path');cur.setAttribute('d',`M${p.x|0} ${p.y|0} l0 0.1`);cur.setAttribute('stroke',me.col);cur.setAttribute('class','strek');tegn.appendChild(cur);cur._n=0;tone(800,0,.08,'triangle',.05)}
+   else stempel(me,p)};
+  fang.onpointermove=e=>{if(!cur)return;const p=P(e);cur.setAttribute('d',cur.getAttribute('d')+` L${p.x|0} ${p.y|0}`);if(++cur._n%10===0)tone(500+Math.random()*500,0,.05,'triangle',.03)};
+  fang.onpointerup=fang.onpointercancel=()=>{if(cur){me.n++;tell(me);cur=null}};
+  app.querySelectorAll('.tool').forEach(b=>b.onclick=()=>velg(me,b.dataset.t));
+  app.querySelectorAll('.farge').forEach(b=>b.onclick=()=>{me.col=b.dataset.c;app.querySelectorAll('.farge').forEach(x=>x.setAttribute('aria-pressed',x===b));sfx.pop()});
   document.getElementById('rydd').onclick=()=>rydd(me);
   document.getElementById('lys').onclick=()=>disko(me);
   document.querySelector('#walker .sa').onclick=()=>salto(me);
-  setMsg('Trykk på alt du vil!');say('Velkommen til Rampestua! Her kan du gjøre så mange rampestreker du vil. Trykk på alt sammen, flere ganger!');
+  setMsg('Trykk og dra på alt du vil!');say('Velkommen til Rampestua! Her kan du gjøre så mange rampestreker du vil. Trykk på ting, dra dem rundt, eller velg tusj og tegn på veggene!');
   return;
  }
  if(me.queue){setMsg('Nå er det du som er rampenissen!');say('Nå er det du som er rampenissen! Hør godt etter hva jeg vil at du skal gjøre.');me.t=setTimeout(()=>askNext(me),3800)}
@@ -622,9 +661,38 @@ function friStrek(me,k,g){
  let f;do{f=pick(FXK)}while(f===me.fx[k]);
  setFx(f);FX[f][1]();setMsg(FX[f][0]);if(Math.random()<.6)say(FX[f][0]);
 }
+const VERKTOY=[
+ ['hand','Trykk og dra','<svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V11m0-.5a1.5 1.5 0 0 1 3 0V12m0-.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4.3 15a1.5 1.5 0 0 1 2.5-1.7L8 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'],
+ ['tusj','Tusj','<svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.6L16 4.6l3.4 3.4L8.6 18.8z" fill="#e63946"/><path d="M14.2 6.4l3.4 3.4" stroke="#fff" stroke-width="1.5"/><path d="M4 20l1.2-4.6 3.4 3.4z" fill="#2a1a12"/></svg>'],
+ ['stjerne','Stjerner','<svg viewBox="0 0 24 24" style="color:#ffcc4d"><use href="#star" xlink:href="#star"/></svg>'],
+ ['hjerte','Hjerter','<svg viewBox="0 0 24 24"><use href="#hjerte" xlink:href="#hjerte"/></svg>'],
+ ['sno','Snøfnugg','<svg viewBox="0 0 24 24"><use href="#sno" xlink:href="#sno"/></svg>'],
+ ['nisse','Små nisser','<svg viewBox="0 0 100 120"><use href="#nisse" xlink:href="#nisse"/></svg>']
+];
+const FARGER=['#e63946','#ffcc4d','#2bb062','#4fb3ff','#ffffff','#a347c4','#2a1a12'];
+const VSI={hand:'Trykk på ting, eller dra dem rundt!',tusj:'Tusj! Tegn på veggene!',stjerne:'Stjerner! Trykk der du vil ha dem.',hjerte:'Hjerter overalt!',sno:'La det snø inne i stua!',nisse:'Små nisser over alt! Hihi!'};
+function velg(me,t){
+ if(G!==me)return;me.tool=t;sfx.pop();
+ app.querySelectorAll('.tool').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
+ document.getElementById('fang').style.display=t==='hand'?'none':'';
+ document.getElementById('farger').hidden=t!=='tusj';
+ setMsg(VSI[t]);say(VSI[t]);
+}
+function stempel(me,p){
+ const t=me.tool,s=t==='nisse'?44+rand(24):30+rand(30),h=t==='nisse'?s*1.2:s;
+ const u=document.createElementNS('http://www.w3.org/2000/svg','use');
+ setUse(u,t==='stjerne'?'star':t);
+ u.setAttribute('x',p.x-s/2);u.setAttribute('y',p.y-h/2);u.setAttribute('width',s);u.setAttribute('height',h);
+ u.setAttribute('class','stp');if(t==='stjerne')u.style.color=pick(['#ffcc4d','#ffe27a','#ffb02e']);
+ u.style.rotate=(rand(50)-25)+'deg';
+ document.getElementById('stemp').appendChild(u);
+ tone(600+rand(600),0,.12,'triangle',.1,1400);me.n++;tell(me);
+}
 function rydd(me){
  if(G!==me)return;
  if(me.disco)disko(me);
+ document.getElementById('tegn').innerHTML='';document.getElementById('stemp').innerHTML='';
+ document.querySelectorAll('.mv').forEach(m=>{m.removeAttribute('transform');delete m.dataset.dx;delete m.dataset.dy});
  document.querySelectorAll('.tg').forEach(g=>{g.classList.remove('done');const w=g.querySelector('.fxw');FXK.forEach(x=>w.classList.remove('fx-'+x))});
  me.done.clear();me.fx={};tone(1400,0,.5,'sawtooth',.04,200);
  setMsg('Puh! Alt er ryddig igjen.');say('Puh! Nå er alt ryddig igjen. Lag flere rampestreker!');
