@@ -365,6 +365,24 @@ const GAVEFARGER=['#d7263d','#2f9e5a','#3a6fd8','#a347c4','#e8731c','#14a3a3'];
 
 /* lyd */
 let ac;
+/* iPad: lås opp lyden ved første trykk, og spill gjennom lydløs-modus.
+   En stille, løkkende <audio> setter iPadens lyd i «avspilling», slik at spill-lydene ikke dempes av lydløs. */
+let lasOpp=false,stille=null;
+function stilleWav(){const sr=8000,n=sr/2,b=new ArrayBuffer(44+n*2),v=new DataView(b);const s=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+ s(0,'RIFF');v.setUint32(4,36+n*2,true);s(8,'WAVE');s(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,n*2,true);
+ return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function laasOppLyd(){
+ try{
+  ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+  if(ac.state!=='running'&&ac.resume)ac.resume().catch(()=>{});
+  const buf=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=buf;src.connect(ac.destination);src.start?src.start(0):src.noteOn(0);
+  if(!stille){stille=document.createElement('audio');stille.setAttribute('playsinline','');stille.setAttribute('x-webkit-airplay','deny');stille.loop=true;stille.src=stilleWav()}
+  const p=stille.play();if(p&&p.catch)p.catch(()=>{});
+  if(ac.state==='running')lasOpp=true;
+ }catch(e){}
+}
+['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(!lasOpp||!ac||ac.state!=='running')laasOppLyd()},true));
+document.addEventListener('visibilitychange',()=>{if(!stille)return;if(document.hidden)stille.pause();else{const p=stille.play();if(p&&p.catch)p.catch(()=>{})}});
 function tone(f,t0,d,type='sine',v=.16,f2){if(!sound)return;try{if(hasTTS&&speechSynthesis.speaking)v*=.35;ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running'&&ac.resume)ac.resume().catch(()=>{});const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
 const sfx={
  jingle(){[784,988,1175,1568,1175,1568].forEach((f,i)=>tone(f,i*.1,.4,'triangle'))},
@@ -394,7 +412,7 @@ function babble(t){
  if(!sound)return;
  try{
   ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running'&&ac.resume)ac.resume().catch(()=>{});
-  babl.forEach(o=>{try{o.stop()}catch(e){}});babl=[];
+  babl.forEach(o=>{try{o.stop(ac.currentTime)}catch(e){}});babl=[];
   const ord=t.split(/\s+/).filter(w=>/[a-zæøå]/i.test(w)).slice(0,9),q=/\?\s*$/.test(t),ex=/!/.test(t),base=650+Math.random()*80;
   let tt=ac.currentTime+.03,k=0;
   const stavelse=(f,d,opp)=>{
@@ -441,7 +459,7 @@ function confetti(){fx.innerHTML=Array.from({length:70},()=>flake(pick(['#ffcc4d
 /* hjem */
 const HILSEN=['Hei! Jeg er Rampenissen. Vil du leke med meg?','Hihi! Jeg har gjemt sokkene dine!','Jeg elsker pepperkaker og rampestreker!','Psst! Jeg er veldig flink til å gjemme meg!','Ho ho! Jeg tegnet bart på julenissen i gangen!'];
 const totalStars=()=>+(store('total')||0)||0;
-function stop(){if(G){clearTimeout(G.t);clearTimeout(G.h);clearInterval(G.music)}G=null;const hd=document.getElementById('hand');if(hd)hd.remove();babl.forEach(o=>{try{o.stop()}catch(e){}});babl=[];if(hasTTS)speechSynthesis.cancel()}
+function stop(){if(G){clearTimeout(G.t);clearTimeout(G.h);clearInterval(G.music)}G=null;const hd=document.getElementById('hand');if(hd)hd.remove();babl.forEach(o=>{try{o.stop(ac.currentTime)}catch(e){}});babl=[];if(hasTTS)speechSynthesis.cancel()}
 function home(){
  stop();homeBtn.hidden=true;
  app.innerHTML=`<section class="home">
