@@ -335,7 +335,8 @@ window.onerror=function(m,src,l,c){try{var d=document.getElementById('feil');if(
 </header>
 <main id="app"></main>
 <script>
-{
+/* Koden ligger i en funksjon (ikke en blokk): Safari 14 og eldre finner ellers ikke variablene. */
+(function(){
 const app=document.getElementById('app'),homeBtn=document.getElementById('homeBtn'),sndBtn=document.getElementById('sndBtn');
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem('rn_'+k);localStorage.setItem('rn_'+k,v)}catch(e){return null}};
 let age=store('age')==='6'?6:4,sound=true,G=null,confT=0;
@@ -735,7 +736,7 @@ function win(me){
 
 drawSnd();home();
 try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&window.top===window&&!/claude\.ai|claudeusercontent/.test(location.host))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
-}
+})();
 </script>
 </body>
 </html>
