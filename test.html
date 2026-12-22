@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rampenissen – test</title>
+<style>
+body{margin:0;padding:16px;font:18px/1.45 -apple-system,Helvetica,Arial,sans-serif;background:#0a1230;color:#fff}
+h1{font-size:26px;margin:0 0 6px;color:#ffcc4d}
+p{margin:0 0 12px}
+li{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.1);list-style:none;word-wrap:break-word}
+ul{padding:0;margin:0}
+.ok{border-left:8px solid #2bb062}.nei{border-left:8px solid #e63946}.info{border-left:8px solid #4fb3ff}
+</style>
+</head>
+<body>
+<h1>Rampenissen – test av iPaden</h1>
+<p>Ta et skjermbilde av denne siden (trykk på/av-knappen og hjem-knappen samtidig) og vis det til Claude.</p>
+<ul id="ut"><li class="nei">Hvis du bare ser denne linja, kjører ikke JavaScript i det hele tatt.</li></ul>
+<script>
+// Bevisst skrevet i gammel JavaScript (ES5), slik at den virker på alle iPader.
+(function () {
+  var ut = document.getElementById('ut');
+  ut.innerHTML = '';
+  function rad(tekst, status) {
+    var li = document.createElement('li');
+    li.className = status;
+    li.textContent = tekst;
+    ut.appendChild(li);
+  }
+  function syntaks(navn, kode) {
+    try { new Function(kode); rad(navn + ': ja', 'ok'); }
+    catch (e) { rad(navn + ': NEI (' + e.message + ')', 'nei'); }
+  }
+  var m = /OS ([\d_]+)/.exec(navigator.userAgent);
+  rad('iPadOS-versjon: ' + (m ? m[1].replace(/_/g, '.') : 'ukjent'), 'info');
+  rad('Nettleser: ' + navigator.userAgent, 'info');
+  rad('Åpnet fra hjemskjerm-ikon: ' + (window.navigator.standalone ? 'ja' : 'nei'), 'info');
+
+  syntaks('Pilfunksjoner', 'var f = (a) => a;');
+  syntaks('Malstrenger', 'var s = `x${1}`;');
+  syntaks('Valgfri kjeding (?.)', 'var a = {}; a?.b;');
+  syntaks('catch uten (e)', 'try {} catch {}');
+  syntaks('Spredning i lister', 'var a = [...[1, 2]];');
+
+  var css = window.CSS && CSS.supports;
+  rad('CSS clamp(): ' + (css && CSS.supports('width', 'clamp(1px, 2px, 3px)') ? 'ja' : 'NEI'), css && CSS.supports('width', 'clamp(1px, 2px, 3px)') ? 'ok' : 'nei');
+  rad('CSS-variabler: ' + (css && CSS.supports('--a', '0') ? 'ja' : 'NEI'), css && CSS.supports('--a', '0') ? 'ok' : 'nei');
+  rad('Hurtiglager (service worker): ' + ('serviceWorker' in navigator ? 'ja' : 'nei'), 'serviceWorker' in navigator ? 'ok' : 'info');
+  try { localStorage.setItem('rn_test', '1'); rad('Lagring (localStorage): ja', 'ok'); } catch (e) { rad('Lagring (localStorage): NEI (' + e.message + ')', 'nei'); }
+  if (window.speechSynthesis) {
+    var stemmer = function () {
+      var v = speechSynthesis.getVoices(), no = [];
+      for (var i = 0; i < v.length; i++) if (/^(nb|no|nn)/i.test(v[i].lang)) no.push(v[i].name);
+      rad('Stemmer: ' + v.length + ', norske: ' + (no.length ? no.join(', ') : 'ingen'), no.length ? 'ok' : 'info');
+    };
+    setTimeout(stemmer, 800);
+  } else rad('Opplesing: NEI', 'nei');
+
+  // Hent selve spillet og prøv å lese koden uten å kjøre den.
+  var x = new XMLHttpRequest();
+  x.open('GET', 'index.html?t=' + Date.now());
+  x.onload = function () {
+    rad('Spillfila lastet: ' + x.status + ', ' + x.responseText.length + ' tegn', x.status === 200 ? 'ok' : 'nei');
+    var biter = x.responseText.split('<script>'), feil = 0;
+    for (var i = 1; i < biter.length; i++) {
+      var kode = biter[i].split('</script>')[0];
+      try { new Function(kode); }
+      catch (e) {
+        feil++;
+        var linje = '';
+        if (e.line) linje = ' – linje ' + e.line + ': ' + (kode.split('\n')[e.line - 1] || '').slice(0, 160);
+        rad('Skript ' + i + ' i spillet kan ikke leses: ' + e.message + linje, 'nei');
+      }
+    }
+    if (!feil) rad('All spillkode kan leses av denne iPaden', 'ok');
+  };
+  x.onerror = function () { rad('Klarte ikke å hente spillfila', 'nei'); };
+  x.send();
+
+  if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+    navigator.serviceWorker.getRegistrations().then(function (r) {
+      rad('Hurtiglager registrert: ' + r.length, 'info');
+    });
+  }
+})();
+</script>
+</body>
+</html>
