@@ -34,6 +34,8 @@ header{position:relative;z-index:2;display:flex;align-items:center;gap:10px;padd
 header h1{font-size:22px;margin:0;flex:1;font-weight:700;color:var(--gold)}
 .ib{width:56px;height:56px;border-radius:18px;border:0;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;cursor:pointer}
 .ib svg{width:30px;height:30px}
+.ib.ord span{font-size:18px;font-weight:700}
+.ib.ord[aria-pressed=true]{background:var(--gold);color:var(--cink)}
 button{font:inherit;-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 #app{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:0 max(3vw,12px) 16px}
@@ -142,6 +144,9 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 .disco .lys{animation:blink .4s steps(1) infinite alternate}
 @keyframes disko{0%{fill:rgba(255,61,127,.45)}33%{fill:rgba(61,213,255,.45)}66%{fill:rgba(255,224,61,.45)}}
 @keyframes blink{to{opacity:.25}}
+#hand{position:fixed;z-index:30;width:72px;height:72px;margin:-6px 0 0 -27px;pointer-events:none;filter:drop-shadow(0 4px 4px rgba(0,0,0,.45));animation:hand 1.2s ease-in-out 2 forwards}
+#hand svg{width:100%;height:100%}
+@keyframes hand{0%{transform:translate(40px,50px);opacity:0}25%{transform:none;opacity:1}45%{transform:scale(.82)}60%{transform:none}100%{transform:none;opacity:1}}
 /* seier */
 .win{text-align:center;padding:10px 0 20px;display:grid;justify-items:center;gap:8px}
 .win .big{width:min(62vw,300px);animation:jump .9s ease-in-out infinite}
@@ -331,6 +336,7 @@ window.onerror=function(m,src,l,c){try{var d=document.getElementById('feil');if(
 <header>
  <button class="ib" id="homeBtn" aria-label="Hjem" hidden><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg></button>
  <h1>Rampenissen</h1>
+ <button class="ib ord" id="ordBtn" aria-label="Nissespråk eller ekte ord"></button>
  <button class="ib" id="sndBtn" aria-label="Lyd av eller på"></button>
 </header>
 <main id="app"></main>
@@ -376,14 +382,54 @@ let voicesKnown=false;
 function stemmePoeng(v){const n=(v.name+' '+v.voiceURI).toLowerCase();return(/premium/.test(n)?40:0)+(/enhanced|forbedret|neural|natural/.test(n)?30:0)+(/compact|kompakt|espeak/.test(n)?-20:0)+(v.localService?5:0)+(/^nb/i.test(v.lang)?3:0)}
 function pickVoice(){const vs=speechSynthesis.getVoices();if(vs.length)voicesKnown=true;const no=vs.filter(v=>/^(nb|no|nn)/i.test(v.lang)).sort((a,b)=>stemmePoeng(b)-stemmePoeng(a));voice=no[0]||null;showTip()}
 function showTip(){const t=document.getElementById('tip');if(!t)return;
- if(!hasTTS||(voicesKnown&&!voice)){t.textContent='Tips til voksne: Installer en norsk talestemme på enheten, så leser Rampenissen høyt på norsk.';t.hidden=false}
+ if(!ordModus){t.hidden=true}
+ else if(!hasTTS||(voicesKnown&&!voice)){t.textContent='Tips til voksne: Installer en norsk talestemme på enheten, så leser Rampenissen høyt på norsk.';t.hidden=false}
  else if(voice&&stemmePoeng(voice)<30&&/iPad|iPhone|Macintosh/.test(navigator.userAgent)){t.textContent='Tips til voksne: For finere stemme, last ned «Nora (forbedret)» under Innstillinger → Tilgjengelighet → Opplest innhold → Stemmer → Norsk.';t.hidden=false}
  else t.hidden=true}
 if(hasTTS){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&ac.state!=='running')ac.resume().catch(()=>{})});
+/* Nissespråk: søte tullelyder i stedet for ekte tale (standard). Ekte ord kan slås på med Ord-knappen. */
+let ordModus=store('ord')==='1',babl=[];
+function babble(t){
+ if(!sound)return;
+ try{
+  ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running'&&ac.resume)ac.resume().catch(()=>{});
+  babl.forEach(o=>{try{o.stop()}catch(e){}});babl=[];
+  const ord=t.split(/\s+/).filter(w=>/[a-zæøå]/i.test(w)).slice(0,9),q=/\?\s*$/.test(t),ex=/!/.test(t),base=650+Math.random()*80;
+  let tt=ac.currentTime+.03,k=0;
+  const stavelse=(f,d,opp)=>{
+   const o=ac.createOscillator(),fl=ac.createBiquadFilter(),g=ac.createGain();
+   o.type='sawtooth';
+   /* sprettende tonefall: opp og ned i hver stavelse */
+   o.frequency.setValueAtTime(f*.9,tt);o.frequency.linearRampToValueAtTime(f*(opp?1.45:1.25),tt+d*.45);o.frequency.linearRampToValueAtTime(f*(opp?1.6:.8),tt+d);
+   fl.type='bandpass';fl.frequency.setValueAtTime(1100+Math.random()*900,tt);fl.frequency.linearRampToValueAtTime(1600+Math.random()*800,tt+d);fl.Q.value=3;
+   g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(.6,tt+.01);g.gain.setValueAtTime(.6,tt+d*.5);g.gain.exponentialRampToValueAtTime(.001,tt+d);
+   o.connect(fl);fl.connect(g);g.connect(ac.destination);o.start(tt);o.stop(tt+d+.02);babl.push(o);
+  };
+  ord.forEach((w,wi)=>{
+   const n=Math.max(1,Math.min(3,Math.round(w.replace(/[^a-zæøå]/gi,'').length/3)));
+   for(let i=0;i<n;i++){
+    const last=wi===ord.length-1&&i===n-1,d=.06+Math.random()*.045;
+    /* store hopp: annenhver stavelse høyt, av og til et ekstra byks */
+    let f=base*((k++%2?1.25:.9)+Math.random()*.35+(Math.random()<.2?.4:0));
+    if(last&&(q||ex))f*=1.3;
+    stavelse(f,last?d*1.6:d,last&&(q||ex));
+    tt+=(last?d*1.6:d)+.025;
+   }
+   tt+=.05+(/[,.!?]$/.test(w)?.1:0);
+  });
+  /* lite fnis etter utrop */
+  if(ex&&Math.random()<.6){tt+=.04;for(let i=0;i<3;i++){stavelse(base*(1.7-i*.12),.055,false);tt+=.085}}
+ }catch(e){}
+}
+function say(t){if(!ordModus)return babble(t);tts(t)}
 /* Naturlig tonehøyde: lysere stemme (pitch over 1) gir knitring og hakking på eldre iPader */
-function say(t){if(!sound||!hasTTS)return;try{const s=speechSynthesis,u=new SpeechSynthesisUtterance(t);if(s.speaking||s.pending)s.cancel();if(s.paused)s.resume();u.lang=voice?voice.lang:'nb-NO';if(voice)u.voice=voice;u.rate=.92;u.pitch=1;u.volume=1;s.speak(u)}catch(e){}}
+function tts(t){if(!sound||!hasTTS)return;try{const s=speechSynthesis,u=new SpeechSynthesisUtterance(t);if(s.speaking||s.pending)s.cancel();if(s.paused)s.resume();u.lang=voice?voice.lang:'nb-NO';if(voice)u.voice=voice;u.rate=1.02;u.pitch=1.15;u.volume=1;s.speak(u)}catch(e){}}
 function drawSnd(){sndBtn.innerHTML=`<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/>${sound?'<path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>':'<path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'}</svg>`;sndBtn.setAttribute('aria-pressed',sound)}
+const ordBtn=document.getElementById('ordBtn');
+function drawOrd(){ordBtn.innerHTML=ordModus?'<span>Ord</span>':'<svg viewBox="0 0 24 24"><path d="M4 5h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-9l-5 4v-4H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" fill="currentColor"/><path d="M7 11q1.5-2 3 0t3 0 3 0" stroke="#1a2b66" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';ordBtn.setAttribute('aria-pressed',ordModus);ordBtn.title=ordModus?'Ekte ord (iPadens stemme)':'Nissespråk'}
+ordBtn.onclick=()=>{ordModus=!ordModus;store('ord',ordModus?'1':'0');drawOrd();showTip();say(ordModus?'Nå snakker jeg med ekte ord!':'Hihi! Nå snakker jeg nissespråk!')};
+drawOrd();
 sndBtn.onclick=()=>{sound=!sound;if(!sound&&hasTTS)speechSynthesis.cancel();drawSnd();sfx.pop()};
 
 /* snø + konfetti */
@@ -395,7 +441,7 @@ function confetti(){fx.innerHTML=Array.from({length:70},()=>flake(pick(['#ffcc4d
 /* hjem */
 const HILSEN=['Hei! Jeg er Rampenissen. Vil du leke med meg?','Hihi! Jeg har gjemt sokkene dine!','Jeg elsker pepperkaker og rampestreker!','Psst! Jeg er veldig flink til å gjemme meg!','Ho ho! Jeg tegnet bart på julenissen i gangen!'];
 const totalStars=()=>+(store('total')||0)||0;
-function stop(){if(G){clearTimeout(G.t);clearTimeout(G.h);clearInterval(G.music)}G=null;if(hasTTS)speechSynthesis.cancel()}
+function stop(){if(G){clearTimeout(G.t);clearTimeout(G.h);clearInterval(G.music)}G=null;const hd=document.getElementById('hand');if(hd)hd.remove();babl.forEach(o=>{try{o.stop()}catch(e){}});babl=[];if(hasTTS)speechSynthesis.cancel()}
 function home(){
  stop();homeBtn.hidden=true;
  app.innerHTML=`<section class="home">
@@ -469,7 +515,7 @@ function nextRound(me){
  const s=grid.children[me.hide];
  me.t=setTimeout(()=>{if(G!==me)return;s.classList.add('up');sfx.peek();
   me.t=setTimeout(()=>{if(G!==me)return;s.classList.remove('up');
-   me.t=setTimeout(()=>{if(G!==me)return;me.lock=false;setMsg('Hvor er Rampenissen?')},450)},peek)},me.round?700:1800);
+   me.t=setTimeout(()=>{if(G!==me)return;me.lock=false;setMsg('Hvor er Rampenissen?');if(me.round===0)visHand(s)},450)},peek)},me.round?700:1800);
 }
 function guess(me,i,b){
  if(G!==me||me.lock||b.classList.contains('tried'))return;
@@ -516,6 +562,7 @@ function popUp(me){
  const b=document.querySelector(`.spot[data-i="${i}"]`),pk=b.querySelector('.pk');
  setUse(pk.querySelector('use'),me.who==='katt'?'katt':'nisse');pk.classList.toggle('gull',me.who==='gull');
  b.classList.remove('hit','shake');b.classList.add('up');sfx.peek();
+ if(!me.vist&&me.who!=='katt'){me.vist=true;visHand(b)}
  me.t=setTimeout(()=>{if(G!==me)return;b.classList.remove('up');me.active=-1;me.t=setTimeout(()=>popUp(me),me.gap)},me.up);
 }
 function tap(me,i,b){
@@ -611,16 +658,29 @@ function startStrek(free){
   document.getElementById('rydd').onclick=()=>rydd(me);
   document.getElementById('lys').onclick=()=>disko(me);
   document.querySelector('#walker .sa').onclick=()=>salto(me);
+  me.t=setTimeout(()=>{if(G===me)visHand(document.querySelector('.tg[data-k="tre"]'))},1500);
   setMsg('Trykk og dra på alt du vil!');say('Velkommen til Rampestua! Her kan du gjøre så mange rampestreker du vil. Trykk på ting, dra dem rundt, eller velg tusj og tegn på veggene!');
   return;
  }
  if(me.queue){setMsg('Nå er det du som er rampenissen!');say('Nå er det du som er rampenissen! Hør godt etter hva jeg vil at du skal gjøre.');me.t=setTimeout(()=>askNext(me),3800)}
- else{setMsg('Trykk på ting i stua!');say('Nå er det du som er rampenissen! Trykk på ting i stua og lag rampestreker.')}
+ else{me.t=setTimeout(()=>{if(G===me&&!me.done.size)visHand(document.querySelector('.tg[data-k="tre"]'))},1500);setMsg('Trykk på ting i stua!');say('Nå er det du som er rampenissen! Trykk på ting i stua og lag rampestreker.')}
 }
 function askNext(me){
  if(G!==me)return;const s=SK[me.queue[0]];
  setMsg(s.ask);say(s.ask);
- clearTimeout(me.h);me.h=setTimeout(()=>{const el=G===me&&document.querySelector(`.tg[data-k="${s.k}"]`);if(el)el.classList.add('hintme')},age===6?8000:5000);
+ clearTimeout(me.h);me.h=setTimeout(()=>{const el=G===me&&document.querySelector(`.tg[data-k="${s.k}"]`);if(el){el.classList.add('hintme');visHand(el)}},age===6?8000:5000);
+}
+/* Pekehånd som viser hva barnet skal trykke på (forklaring uten ord) */
+let handT=0;
+function visHand(el,me){
+ if(!el)return;
+ const gammel=document.getElementById('hand');if(gammel)gammel.remove();clearTimeout(handT);
+ const r=el.getBoundingClientRect();
+ const h=document.createElement('div');h.id='hand';h.setAttribute('aria-hidden','true');
+ h.innerHTML='<svg viewBox="0 0 48 48"><path d="M18 4a4 4 0 0 1 4 4v14l2-.5a4 4 0 0 1 3 1 4 4 0 0 1 6 1.5 4 4 0 0 1 6 2.5V36a10 10 0 0 1-10 10h-5a10 10 0 0 1-8-4l-7-10a3.5 3.5 0 0 1 5.5-4.3L14 30V8a4 4 0 0 1 4-4z" fill="#fff" stroke="#2a1a12" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+ h.style.left=(r.left+r.width/2)+'px';h.style.top=(r.top+r.height*.55)+'px';
+ document.body.appendChild(h);
+ handT=setTimeout(()=>h.remove(),2600);
 }
 const replay=(el,c)=>{el.classList.remove(c);void el.getBoundingClientRect();el.classList.add(c)};
 function prank(me,k,g){
